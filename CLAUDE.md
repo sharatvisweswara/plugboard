@@ -82,7 +82,7 @@ Two hooks plus a local daemon. The `PreToolUse` hook on `AskUserQuestion` (`hook
 - Inbox: `server/inbox.html`, served at `/`. `/ask-queue:inbox` opens it.
 - Autostart (macOS): `/ask-queue:autostart on` (`scripts/autostart.sh`) installs the LaunchAgent `plugboard.ask-queue`, which starts the hub at login and after a crash. It runs `<state>/launch-hub.sh`, which finds the installed plugin through `installed_plugins.json` at each start. `askqd.py --launchd` exits 0 if a hub already answers on the port. If Tailscale is not up when the daemon starts, the daemon tries the tailnet listener again every 30 s. With autostart on, restart the hub with `launchctl kickstart -k gui/$(id -u)/plugboard.ask-queue`.
 - If the daemon cannot start, `pre-ask.sh` prints nothing and the native picker shows as usual.
-- Remote sessions: on another tailnet machine, install the plugin, then write the hub URL (for example `http://<laptop MagicDNS name>:7788`) as the only line of `~/.claude/ask-queue/hub`. Questions from that machine then go to the laptop inbox. If the hub is unreachable, questions wait in `~/.claude/ask-queue/spool/` on that machine, and the next `Stop` hook sends them.
+- Remote sessions: on another tailnet machine, install the plugin, then write the hub URL (for example `http://<laptop-magicdns-name>:7788`, the laptop's Tailscale MagicDNS name) as the only line of `~/.claude/ask-queue/hub`. Questions from that machine then go to the laptop inbox. If the hub is unreachable, questions wait in `~/.claude/ask-queue/spool/` on that machine, and the next `Stop` hook sends them.
 
 Design, spikes, and decisions are in `docs/work/ask-queue.md`.
 
