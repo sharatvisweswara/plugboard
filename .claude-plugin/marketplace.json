@@ -22,10 +22,10 @@
       "version": "0.2.0"
     },
     {
-      "name": "autoland",
-      "source": "./plugins/autoland",
-      "description": "Commit, push, open a PR, request Copilot review, resolve comments, watch CI, and merge — no human approval requested except on genuinely significant calls.",
-      "version": "0.4.0"
+      "name": "diva",
+      "source": "./plugins/diva",
+      "description": "Design, implement, verify, autoland: a feature-development loop from plan to merged PR. Generic core; each repo tunes it with adapter files under .claude/diva/.",
+      "version": "0.1.0"
     },
     {
       "name": "cleanup",
