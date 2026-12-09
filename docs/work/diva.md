@@ -95,6 +95,6 @@ plugins/diva/
 - Formal evals (`claude plugin eval`) once the skills settle.
 - Retrofitting other plugboard plugins to the adapter convention (`cleanup`
   hardcodes `plans/*.md`).
-- All four skills pre-approve unrestricted `Bash` in `allowed-tools`,
-  inherited from the originals. Narrowing it is a security decision for the
-  operator.
+- Narrowing `allowed-tools` from unrestricted `Bash`. The operator kept it for
+  now (the skills run long shell-heavy flows that prompts would stall);
+  revisit after the trial run.
