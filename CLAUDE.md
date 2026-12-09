@@ -19,13 +19,34 @@ plugins/<name>/
 /plugin marketplace add .
 /plugin install comms@plugboard
 /plugin install slog@plugboard
-/plugin install autoland@plugboard
+/plugin install diva@plugboard
 /plugin install cleanup@plugboard
 /plugin install simple-english@plugboard
 /plugin install ask-queue@plugboard
 ```
 
 After editing a plugin's shipped files, reinstall/reload it in a running session to pick up changes. Every plugin script that needs its own root resolves it from `$0`'s location rather than assuming `CLAUDE_PLUGIN_ROOT` is set, since that variable is only exported to hooks, not to the shell running a slash command's `!` bash block — see the `script_dir=$(cd -- "$(dirname -- "$0")" ...)` pattern in `plugins/*/scripts/*.sh`. New plugin scripts should follow the same pattern.
+
+## Per-repo adapters (all plugins)
+
+A plugin whose skills need facts about the repository they run in — where plans live, how to start the app, which reviewer to use — never hardcodes them. The target repository supplies them in adapter files:
+
+```
+<target repo>/.claude/<plugin>/common.md    # read by every skill in the plugin
+<target repo>/.claude/<plugin>/<skill>.md   # read by that skill only; overrides common.md
+```
+
+Rules every plugin here follows:
+
+- **Adapters are optional.** A skill with no adapter runs on defaults it states, and says which defaults it assumed in its first message.
+- **Load at invocation, near the top of SKILL.md**, through dynamic context injection of a bundled loader that always exits 0 (see `plugins/diva/scripts/load-adapter.sh`), pre-approved in `allowed-tools`. The injected text then survives compaction with the skill. Add a fallback line telling Claude to Read the files itself when shell injection is disabled by policy.
+- **Pass paths as arguments** (`"${CLAUDE_PROJECT_DIR}"`): `${CLAUDE_*}` variables are substituted in SKILL.md text, not exported to the commands it runs — the same reason scripts resolve their own root from `$0`.
+- **Document the contract** — each file's section headings, their meaning, and the default when absent — in the plugin (e.g. `shared/adapters.md`), with copyable templates in `templates/`.
+- **Never write adapters as a side effect.** Everything under `.claude/` is a protected path; a skill writes adapters only when the operator explicitly asks.
+- **Adapters can tighten, never loosen, a plugin's safety rules.**
+- This repo is public: plugin cores contain nothing private to a particular repository or employer. That content lives in the target repo's adapters.
+
+Files shared by several skills of one plugin live outside `skills/` (e.g. `plugins/<name>/shared/`) and are referenced from SKILL.md as `${CLAUDE_PLUGIN_ROOT}/shared/<file>.md`.
 
 ## Plugins
 
@@ -54,11 +75,19 @@ Drives work too large for one chat exchange through a single markdown doc per fe
 
 `plugins/slog/scripts/slog.sh` does only the mechanical parts (scaffold, list); each command's markdown inlines the actual working protocol from `plugins/slog/slog/protocol.md` (doc structure, evidence model, lifecycle `draft → agreed → building → done`). Design rationale and the decisions behind the doc format are in `docs/discussion.md` — read it before changing the template or protocol.
 
-### `autoland` — unattended commit-to-merge
+### `diva` — design, implement, verify, autoland
 
-`plugins/autoland/skills/autoland/SKILL.md`, `disable-model-invocation: true` — only fires on explicit invocation ("land this PR", or `/autoland:autoland` — skills get auto slash-invocation as `<plugin>:<skill-name>`, so this can't be shortened to a bare `/autoland`), never auto-triggered by the model. No separate `commands/*.md` wrapper: commands and skills are the same underlying mechanism now (a command file and a same-named skill both resolve to the identical slash target), so a wrapper here would just be a second, redundant definition of `/autoland:autoland` with no precedence rule documented between them. The skill's own opening line ("begin at phase 1 immediately, no confirmation needed") carries the "just run it" push instead. Five phases (commit/push/PR → request Copilot review → resolve comments → watch CI and fix breaks → merge), looping back into phases 3/4 whenever a push produces new review comments or new CI results. No hooks, no state.
+A feature-development loop from idea to merged PR, as five skills, all `disable-model-invocation: true` (explicit operator action only — for `autoland` this also means Claude never starts a merge on its own initiative):
 
-Self-contained: phase 3 uses its own bundled scripts at `plugins/autoland/skills/autoland/scripts/*.sh` (fetch comments, list review threads, reply, resolve via GraphQL) — no dependency on any personal `~/.claude/skills/` content.
+- `/diva:design` — grounds a design in the repo's docs and code, sorts every open question into four decision tiers (T1 asked one at a time in chat; T2/T3 in an interactive artifact; T4 decided and recorded in a judgement log), loops until scope is clear, writes a plan the operator marks `ready`.
+- `/diva:implement` — builds a ready plan: Light/Medium/Deep intensity, phased TDD, independent review per phase, a final audit for Deep, docs updated in the same change. Stops for any T1–T3 question that surfaces mid-build.
+- `/diva:verify` — resets state, runs the working-tree code, seeds through real entry points, walks the UI criterion by criterion, reports pass/fail/blocked with evidence.
+- `/diva:autoland` — commit, push, PR (with the judgement-log summary), request the review bot, resolve comments (T4 fix, T1–T3 ask), watch CI and fix breaks, merge when green. Never squash, never `--admin`.
+- `/diva:init` — inspects a repo and drafts its `.claude/diva/` adapters for the operator to confirm.
+
+Each skill ends by naming the next one; none invokes the next itself (that is blocked by `disable-model-invocation` anyway). The operator can stack them at the prompt, e.g. `/diva:verify /diva:autoland`.
+
+Layout: `shared/decision-tiers.md` (tier rules, clarification loop, judgement log) and `shared/adapters.md` (adapter contract) are read by every skill via `${CLAUDE_PLUGIN_ROOT}`; `scripts/load-adapter.sh` is the loader every SKILL.md injects; `templates/` holds blank adapters; `autoland` keeps its own GitHub thread scripts in `skills/autoland/scripts/`, addressed as `${CLAUDE_SKILL_DIR}/scripts/…`. Design rationale and research sources: `docs/work/diva.md`.
 
 ### `cleanup` — dry-run-then-confirm worktree tidying
 

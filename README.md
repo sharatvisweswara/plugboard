@@ -19,10 +19,13 @@ Add this marketplace, then install a plugin:
 /plugin marketplace add .
 /plugin install comms@plugboard
 /plugin install slog@plugboard
-/plugin install autoland@plugboard
+/plugin install diva@plugboard
 /plugin install cleanup@plugboard
 /plugin install simple-english@plugboard
 ```
+
+From another machine, add the marketplace from GitHub instead of `.`:
+`/plugin marketplace add sharatvisweswara/plugboard`.
 
 ## Plugins
 
@@ -74,11 +77,19 @@ For work too big for one exchange, `/slog` drives everything through a single ma
 
 slog is a command-only plugin — no hooks, no toggles. Each command inlines the shared protocol from `slog/protocol.md`; `scripts/slog.sh` only does the mechanical scaffold/list. See [docs/discussion.md](docs/discussion.md) for the design rationale.
 
-### `autoland` — unattended commit-to-merge
+### `diva` — design, implement, verify, autoland
 
-Takes a change from working tree to merged PR with no human in the loop except for genuinely significant calls: commit, push, open a PR, make sure Copilot is requested as a reviewer, resolve review comments autonomously, watch CI and fix breaks, then merge the moment everything is green. Not model-invocable — trigger explicitly with `/autoland:autoland` (skills get auto slash-invocation as `<plugin>:<skill-name>`, so this can't be a bare `/autoland`) or "land this PR".
+A feature-development loop from idea to merged PR. Every skill is explicit-invocation only.
 
-Self-contained: phase 3 (resolving review comments) uses its own bundled scripts under `skills/autoland/scripts/` (`fetch-comments.sh`, `list-threads.sh`, `reply-to-thread.sh`, `resolve-thread.sh` — resolving threads is GraphQL-only, handled by the script), no external skill dependency.
+| Command | Effect |
+| --- | --- |
+| `/diva:design` | turn a feature idea into a plan; critical questions asked one at a time, design choices in an interactive artifact, low-impact calls decided and logged |
+| `/diva:implement` | build a `ready` plan with phased TDD and independent review per phase; stops for any user-facing decision the plan left open |
+| `/diva:verify` | reset, run the working tree, seed, and walk the UI against each acceptance criterion; pass/fail/blocked with evidence |
+| `/diva:autoland` | commit, push, PR, review bot, resolve comments, fix CI, merge when green — asking only about decisions that matter |
+| `/diva:init` | draft this repo's adapter files for you to confirm |
+
+The core is generic. A repository tunes it with adapter files — `.claude/diva/common.md` for all skills, `.claude/diva/<skill>.md` per skill — covering where plans live, the docs gate, review agents, and the local-stack runbook verify follows. Every adapter is optional; a skill without one says which defaults it assumed. See `plugins/diva/shared/adapters.md` for the contract and `docs/work/diva.md` for the design.
 
 ### `cleanup` — dry-run-then-confirm worktree tidying
 
