@@ -17,10 +17,10 @@ allowed-tools:
 
 ## Current adapters
 
-!`"${CLAUDE_PLUGIN_ROOT}/scripts/load-adapter.sh" "${CLAUDE_PROJECT_DIR}" init`
+!`"${CLAUDE_PLUGIN_ROOT}/scripts/load-adapter.sh" "${CLAUDE_PROJECT_DIR}"`
 
-(`init` has no adapter of its own; the block above shows whether `common.md`
-exists. List `.claude/diva/` to see the per-skill files.)
+(`init` has no adapter of its own. The block above shows `common.md` and lists
+the per-skill adapter files that exist.)
 
 ---
 

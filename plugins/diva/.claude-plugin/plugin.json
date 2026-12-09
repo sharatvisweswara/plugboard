@@ -1,6 +1,6 @@
 {
   "name": "diva",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Design, implement, verify, autoland: a feature-development loop from plan to merged PR. Generic core; each repo tunes it with adapter files under .claude/diva/.",
   "author": {
     "name": "sharat",
