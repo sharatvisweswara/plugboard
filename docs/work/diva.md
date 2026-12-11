@@ -23,7 +23,7 @@ as repository-specific; the rest was a general loop worth sharing.
 ```
 plugins/diva/
   .claude-plugin/plugin.json
-  scripts/load-adapter.sh      # prints .claude/diva/common.md + <skill>.md; always exits 0
+  scripts/load-adapter.sh      # prints common.md + <skill>.md, or common.md + a file list for init; always exits 0
   shared/decision-tiers.md     # four decision tiers, clarification loop, judgement log
   shared/adapters.md           # adapter contract: sections, precedence, defaults
   templates/*.md               # copyable adapter skeletons
